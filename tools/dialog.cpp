@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <sstream>
 #include <utility>
 
@@ -88,26 +89,27 @@ std::string encodeDialog(ByteView data, bool xp)
             words[index + 2] == 0 && !terminators[index + 1] && !terminators[index + 2];
         if (xp && twoZeros && (word == 0x5000 || word == 0x5081 || word == 0x5002 || word == 0x5003))
         {
-            // The decoder uses the otherwise unused style slot for the Tab-stop edit.
-            tokens.push_back(static_cast<std::uint8_t>(249 + (word & 3)));
+            // ROL of the low style byte maps 00, 81, 02, 03 to 0, 3, 4, 6.
+            const auto low = static_cast<std::uint8_t>(word);
+            tokens.push_back(static_cast<std::uint8_t>(242 + std::rotl(low, 1)));
             index += 2;
         }
         else if (xp && twoZeros && word == 0 && !terminators[index])
         {
-            tokens.push_back(248);
+            tokens.push_back(241);
             index += 2;
         }
         else if (word == 0 && index + 1 < end && words[index + 1] == 0 &&
             !terminators[index] && !terminators[index + 1])
         {
-            tokens.push_back(253);
+            tokens.push_back(xp ? 240 : 253);
             ++index;
         }
         else if (word == 0xffff)
         {
             tokens.push_back(255);
         }
-        else if (word >= (xp ? 248 : 253))
+        else if (word >= (xp ? 240 : 253))
         {
             mixedLiterals |= singleLiteral != -1 && singleLiteral != word;
             singleLiteral = word;

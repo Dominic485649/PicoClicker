@@ -208,20 +208,16 @@ HINT_SECTION
     xor eax, eax
     lodsb
 #ifdef PICOCLICKER_XP
-    cmp al, 248
+    cmp al, 240
     jb .Lstore_word\@
     cmp al, 254
     jae .Lescape_word\@
-    cmp al, 253
-    je .Lzero_pair\@
-    // 248 shares the style token's store/skip path with a zero high word.
-    sub al, 248
+    // 240 skips two zeros, 241 emits one more, and styles start at 242.
+    sub al, 241
+    jb .Lzero_pair\@
     jz .Lstyle_store\@
-    dec eax                        // 249..252 encode a style high word and two zeros.
-    cmp al, 1
-    jne .Lstyle_high\@
-    or al, 0x80                    // The interval edit uses WS_TABSTOP.
-.Lstyle_high\@:
+    dec eax
+    ror al, 1
     mov ah, 0x50
 .Lstyle_store\@:
     stosw
